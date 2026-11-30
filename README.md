@@ -1,6 +1,6 @@
 # Aplikasi Pemesanan Kendaraan
 
-Aplikasi web untuk memonitor dan memesan kendaraan perusahaan tambang nikel (1 kantor pusat, 1 kantor cabang, 6 tambang). Admin menginput pemesanan beserta kendaraan, driver, dan dua tingkat approver. Approver menyetujui atau menolak pemesanan lewat aplikasi. Tersedia dashboard grafik pemakaian kendaraan, laporan periodik dengan export Excel, dan log aktivitas di setiap proses.
+Aplikasi web untuk memonitor dan memesan kendaraan perusahaan tambang nikel (1 kantor pusat, 1 kantor cabang, 6 tambang). Admin menginput pemesanan beserta kendaraan, driver, dan dua tingkat approver. Approver menyetujui atau menolak pemesanan lewat aplikasi. Tersedia dashboard grafik pemakaian kendaraan, laporan periodik dengan export Excel, monitoring konsumsi BBM, jadwal service, dan riwayat pemakaian per kendaraan, serta log aktivitas di setiap proses.
 
 Dibuat untuk Technical Test Fullstack Developer Intern - Sekawan Media.
 
@@ -67,25 +67,31 @@ Data dummy dari seeder (sengaja fiktif, lorem ipsum / Jane Doe):
 - 2 region, 8 lokasi (1 kantor pusat, 1 kantor cabang, 6 tambang)
 - 2 perusahaan rental, 15 kendaraan (angkutan orang/barang, milik perusahaan/sewa), 8 driver
 - 100 pemesanan dalam 6 bulan terakhir sampai beberapa hari ke depan dengan status bervariasi
+- Catatan BBM untuk sebagian besar pemesanan yang selesai, riwayat service, dan beberapa jadwal service mendatang (sebagian sudah terlambat)
 
 
 # Panduan Penggunaan
 
-Alur singkat: admin input pemesanan -> Approver Level 1 menyetujui -> Approver Level 2 menyetujui -> pemesanan disetujui -> setelah kendaraan kembali, admin menandai selesai dan mengisi KM. Jika ditolak di level mana pun, pemesanan langsung berstatus ditolak.
+Alur singkat: admin input pemesanan -> Approver Level 1 menyetujui -> Approver Level 2 menyetujui -> pemesanan disetujui -> setelah kendaraan kembali, admin menandai selesai dan mengisi KM serta BBM. Jika ditolak di level mana pun, pemesanan langsung berstatus ditolak.
 
 Sebagai Admin:
 1. Login dengan admin@nikel.test.
-2. Dashboard: ringkasan pemesanan bulan ini, jumlah menunggu/disetujui/ditolak, kendaraan tersedia, grafik pemesanan per bulan, 10 kendaraan paling sering dipakai, dan komposisi jenis kendaraan.
+2. Dashboard: ringkasan pemesanan bulan ini, jumlah menunggu/disetujui/ditolak, kendaraan tersedia, grafik pemesanan per bulan, 10 kendaraan paling sering dipakai, komposisi jenis kendaraan, konsumsi BBM per bulan, dan jadwal service terdekat.
 3. Pemesanan > Buat Pemesanan:
    - Isi nama dan bagian pegawai pemohon (pegawai tidak login, admin pool yang menginput).
    - Isi waktu mulai/selesai, lokasi asal, tujuan, dan keperluan.
    - Pilih kendaraan dan driver. Aplikasi menolak jika kendaraan atau driver sudah terpakai di jadwal yang bentrok.
    - Pilih Approver Level 1 (atasan pemohon) dan Approver Level 2 (pejabat di atasnya). Keduanya harus berbeda.
    - Simpan. Status menjadi Menunggu dan hanya Approver Level 1 yang bisa memproses lebih dulu.
-4. Detail pemesanan: menampilkan riwayat persetujuan tiap level beserta catatan. Selama masih Menunggu, pemesanan bisa dibatalkan. Setelah Disetujui dan kendaraan kembali, isi KM awal dan KM akhir lalu Tandai Selesai.
-5. Kendaraan dan Driver: tambah, ubah, hapus data. Kendaraan/driver yang sudah pernah dipesan tidak bisa dihapus, ubah statusnya menjadi Perawatan/Nonaktif.
-6. Laporan: pilih tanggal awal, tanggal akhir, dan status (opsional), klik Terapkan Filter, lalu Export Excel. Nama file: laporan-pemesanan_YYYY-MM-DD_YYYY-MM-DD.xlsx.
-7. Log Aktivitas: riwayat login/logout, pemesanan, persetujuan, perubahan data kendaraan/driver, dan export laporan. Bisa difilter per kategori dan dicari.
+4. Detail pemesanan: menampilkan riwayat persetujuan tiap level beserta catatan. Selama masih Menunggu, pemesanan bisa dibatalkan. Setelah Disetujui dan kendaraan kembali, isi KM awal, KM akhir, dan BBM yang dipakai (opsional) lalu Tandai Selesai. BBM yang diisi otomatis tercatat di riwayat BBM kendaraan.
+5. Kendaraan dan Driver: tambah, ubah, hapus data. Kendaraan/driver yang sudah punya riwayat tidak bisa dihapus, ubah statusnya menjadi Perawatan/Nonaktif.
+6. Detail kendaraan (klik nomor polisi di halaman Kendaraan):
+   - Ringkasan: jumlah pemakaian, total jarak, total BBM dan biayanya, perkiraan konsumsi km/liter, biaya service, dan service berikutnya.
+   - Jadwal Service: tambah jadwal, tandai selesai (tanggal, biaya, odometer), atau hapus. Jadwal yang lewat tanggal ditandai Terlambat.
+   - Konsumsi BBM: catat pengisian BBM (tanggal, liter, biaya, odometer, catatan).
+   - Riwayat Pemakaian: 10 pemesanan terakhir kendaraan tersebut.
+7. Laporan: pilih tanggal awal, tanggal akhir, dan status (opsional), klik Terapkan Filter, lalu Export Excel. Nama file: laporan-pemesanan_YYYY-MM-DD_YYYY-MM-DD.xlsx.
+8. Log Aktivitas: riwayat login/logout, pemesanan, persetujuan, perubahan data kendaraan/driver/BBM/service, dan export laporan. Bisa difilter per kategori dan dicari.
 
 Sebagai Approver:
 1. Login dengan akun approver, misalnya spv.tambang@nikel.test.
@@ -98,8 +104,9 @@ Contoh skenario uji:
 1. Login admin@nikel.test, buat pemesanan dengan Level 1 = Jane Roe dan Level 2 = John Smith.
 2. Login spv.pusat@nikel.test, buka Persetujuan, Proses, Setujui.
 3. Login manager.ops@nikel.test, buka Persetujuan, Proses, Setujui. Status menjadi Disetujui.
-4. Login admin@nikel.test, buka pemesanan tersebut, isi KM, Tandai Selesai.
-5. Buka Laporan dan Export Excel, lalu cek Log Aktivitas untuk melihat jejak prosesnya.
+4. Login admin@nikel.test, buka pemesanan tersebut, isi KM dan BBM, Tandai Selesai.
+5. Buka detail kendaraan yang dipakai, cek catatan BBM dan riwayat pemakaiannya.
+6. Buka Laporan dan Export Excel, lalu cek Log Aktivitas untuk melihat jejak prosesnya.
 
 
 # Aturan Persetujuan
@@ -120,6 +127,7 @@ Logika ada di app/Services/BookingApprovalService.php dan dijalankan di dalam tr
 3. Admin memilih Approver Level 1 dan Level 2 per pemesanan, dan keduanya harus berbeda.
 4. Kendaraan dan driver tidak boleh dipakai di dua pemesanan dengan jadwal bentrok (dicek terhadap pemesanan yang menunggu/disetujui).
 5. Pemesanan hanya bisa dibatalkan selama masih menunggu persetujuan.
+6. Konsumsi km/liter dihitung sebagai perkiraan dari total jarak pemakaian yang selesai dibagi total BBM yang tercatat.
 
 
 # Struktur Kode Penting
@@ -129,7 +137,9 @@ Logika ada di app/Services/BookingApprovalService.php dan dijalankan di dalam tr
 - app/Policies: otorisasi lihat pemesanan dan proses persetujuan
 - app/Http/Middleware/EnsureUserHasRole.php: pembatasan halaman per role
 - app/Exports/BookingsExport.php: isi file Excel laporan
+- app/Http/Controllers/VehicleController.php, FuelLogController.php, VehicleServiceController.php: detail kendaraan, BBM, dan service
 - app/Providers/AppServiceProvider.php: log login, logout, dan login gagal
+- lang/id: pesan validasi dan login dalam Bahasa Indonesia
 - database/seeders: data dummy
 - resources/js/pages: halaman React
 
@@ -137,6 +147,8 @@ Logika ada di app/Services/BookingApprovalService.php dan dijalankan di dalam tr
 # Desain
 
 - Physical data model: docs/erd.png (sumber draw.io: docs/erd.drawio)
+- Activity diagram pemesanan kendaraan: docs/activity-diagram.png (sumber draw.io: docs/activity-diagram.drawio)
+- Tampilan responsif, sudah dicek di lebar layar HP (390px) untuk semua halaman
 
 
 # Menjalankan Test
