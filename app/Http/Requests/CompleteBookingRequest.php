@@ -16,6 +16,8 @@ class CompleteBookingRequest extends FormRequest
         return [
             'start_km' => ['required', 'integer', 'min:0'],
             'end_km' => ['required', 'integer', 'gte:start_km'],
+            'fuel_liters' => ['nullable', 'numeric', 'min:0.1', 'max:1000'],
+            'fuel_cost' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 
@@ -31,6 +33,8 @@ class CompleteBookingRequest extends FormRequest
         return [
             'start_km' => 'KM awal',
             'end_km' => 'KM akhir',
+            'fuel_liters' => 'BBM (liter)',
+            'fuel_cost' => 'biaya BBM',
         ];
     }
 }

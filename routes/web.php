@@ -5,8 +5,10 @@ use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverController;
+use App\Http\Controllers\FuelLogController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehicleServiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -21,7 +23,12 @@ Route::middleware('auth')->group(function () {
         Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         Route::post('bookings/{booking}/complete', [BookingController::class, 'complete'])->name('bookings.complete');
 
-        Route::resource('vehicles', VehicleController::class)->except('show');
+        Route::resource('vehicles', VehicleController::class);
+        Route::post('vehicles/{vehicle}/fuel-logs', [FuelLogController::class, 'store'])->name('fuel-logs.store');
+        Route::delete('fuel-logs/{fuelLog}', [FuelLogController::class, 'destroy'])->name('fuel-logs.destroy');
+        Route::post('vehicles/{vehicle}/services', [VehicleServiceController::class, 'store'])->name('services.store');
+        Route::post('services/{service}/complete', [VehicleServiceController::class, 'complete'])->name('services.complete');
+        Route::delete('services/{service}', [VehicleServiceController::class, 'destroy'])->name('services.destroy');
         Route::resource('drivers', DriverController::class)->except('show');
 
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');

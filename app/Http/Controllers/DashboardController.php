@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\BookingApproval;
+use App\Models\FuelLog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -55,7 +57,35 @@ class DashboardController extends Controller
                 ->groupBy('vehicles.type')
                 ->get()
                 ->map(fn ($row) => ['type' => $row->type, 'total' => (int) $row->total]),
+            'fuelMonthly' => $this->fuelMonthly($now),
+            'upcomingServices' => VehicleService::with('vehicle:id,plate_number,brand,model')
+                ->where('status', 'scheduled')
+                ->orderBy('scheduled_at')
+                ->limit(5)
+                ->get(),
         ];
+    }
+
+    private function fuelMonthly(Carbon $now): array
+    {
+        $start = $now->copy()->subMonths(5)->startOfMonth();
+        $end = $now->copy()->endOfMonth();
+
+        $grouped = FuelLog::whereBetween('filled_at', [$start->toDateString(), $end->toDateString()])
+            ->get(['filled_at', 'liters', 'cost'])
+            ->groupBy(fn (FuelLog $log) => $log->filled_at->format('Y-m'));
+
+        $months = [];
+        for ($month = $start->copy(); $month <= $end; $month->addMonth()) {
+            $items = $grouped->get($month->format('Y-m'), collect());
+            $months[] = [
+                'month' => $month->locale('id')->translatedFormat('M Y'),
+                'liters' => round((float) $items->sum('liters'), 2),
+                'cost' => (float) $items->sum('cost'),
+            ];
+        }
+
+        return $months;
     }
 
     private function monthly(Carbon $now): array

@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import AppLayout from '@/layouts/app-layout';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import { vehicleTypeLabels } from '@/lib/labels';
-import { type BookingApproval, type BreadcrumbItem } from '@/types';
+import { type BookingApproval, type BreadcrumbItem, type VehicleService } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import { CalendarDays, CarFront, CheckCircle2, Clock, type LucideIcon, XCircle } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
@@ -24,6 +24,8 @@ type AdminData = {
     monthly: { month: string; approved: number; rejected: number; other: number }[];
     topVehicles: { plate: string; name: string; total: number }[];
     byType: { type: string; total: number }[];
+    fuelMonthly: { month: string; liters: number; cost: number }[];
+    upcomingServices: VehicleService[];
 };
 
 type ApproverData = {
@@ -58,6 +60,12 @@ const topConfig = {
     total: { label: 'Pemakaian', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
 
+const fuelConfig = {
+    liters: { label: 'BBM (liter)', color: 'var(--chart-3)' },
+} satisfies ChartConfig;
+
+const today = () => new Date().toLocaleDateString('en-CA');
+
 const typeConfig = {
     passenger: { label: vehicleTypeLabels.passenger, color: 'var(--chart-2)' },
     cargo: { label: vehicleTypeLabels.cargo, color: 'var(--chart-4)' },
@@ -69,7 +77,7 @@ function AdminDashboard({ data }: { data: AdminData }) {
 
     return (
         <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <StatCard title="Pemesanan Bulan Ini" value={stats.this_month} icon={CalendarDays} />
                 <StatCard title="Menunggu Persetujuan" value={stats.pending} icon={Clock} />
                 <StatCard title="Disetujui" value={stats.approved} hint="Termasuk yang sudah selesai" icon={CheckCircle2} />
@@ -98,7 +106,7 @@ function AdminDashboard({ data }: { data: AdminData }) {
                 </CardContent>
             </Card>
 
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                     <CardHeader>
                         <CardTitle>10 Kendaraan Paling Sering Dipakai</CardTitle>
@@ -137,6 +145,63 @@ function AdminDashboard({ data }: { data: AdminData }) {
                     </CardContent>
                 </Card>
             </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle>Konsumsi BBM per Bulan</CardTitle>
+                        <CardDescription>Total liter BBM yang tercatat, 6 bulan terakhir</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ChartContainer config={fuelConfig} className="h-64 w-full">
+                            <BarChart data={data.fuelMonthly} accessibilityLayer>
+                                <CartesianGrid vertical={false} />
+                                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                                <YAxis tickLine={false} axisLine={false} width={40} />
+                                <ChartTooltip content={<ChartTooltipContent />} />
+                                <Bar dataKey="liters" fill="var(--color-liters)" radius={4} />
+                            </BarChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Jadwal Service Terdekat</CardTitle>
+                        <CardDescription>Service yang belum dikerjakan</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {data.upcomingServices.length === 0 ? (
+                            <p className="text-muted-foreground py-6 text-center text-sm">Tidak ada jadwal service.</p>
+                        ) : (
+                            <ul className="divide-y">
+                                {data.upcomingServices.map((service) => {
+                                    const overdue = service.scheduled_at.slice(0, 10) < today();
+
+                                    return (
+                                        <li key={service.id} className="flex items-start justify-between gap-3 py-3">
+                                            <div className="min-w-0">
+                                                <Link href={route('vehicles.show', service.vehicle_id)} className="font-medium underline underline-offset-4">
+                                                    {service.vehicle?.plate_number}
+                                                </Link>
+                                                <p className="text-muted-foreground truncate text-sm">{service.description}</p>
+                                            </div>
+                                            <div className="shrink-0 text-right text-sm">
+                                                {formatDate(service.scheduled_at)}
+                                                {overdue && (
+                                                    <Badge variant="destructive" className="mt-1 block w-fit">
+                                                        Terlambat
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
         </>
     );
 }
@@ -146,7 +211,7 @@ function ApproverDashboard({ data }: { data: ApproverData }) {
 
     return (
         <>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <StatCard title="Menunggu Persetujuan Anda" value={stats.waiting} icon={Clock} />
                 <StatCard title="Anda Setujui" value={stats.approved} icon={CheckCircle2} />
                 <StatCard title="Anda Tolak" value={stats.rejected} icon={XCircle} />

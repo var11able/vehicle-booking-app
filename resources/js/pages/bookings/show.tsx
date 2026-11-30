@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
-import { formatDateTime } from '@/lib/format';
+import { formatCurrency, formatDateTime, formatNumber } from '@/lib/format';
 import { approvalStatusLabels, bookingStatusLabels, ownershipLabels, statusVariant, vehicleTypeLabels } from '@/lib/labels';
 import { type Booking, type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
@@ -66,7 +66,7 @@ function ApprovalDecision({ approvalId }: { approvalId: number }) {
 }
 
 function CompleteForm({ bookingId }: { bookingId: number }) {
-    const { data, setData, post, processing, errors } = useForm({ start_km: '', end_km: '' });
+    const { data, setData, post, processing, errors } = useForm({ start_km: '', end_km: '', fuel_liters: '', fuel_cost: '' });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -94,6 +94,25 @@ function CompleteForm({ bookingId }: { bookingId: number }) {
                         value={data.end_km}
                         onChange={(e) => setData('end_km', e.target.value)}
                         error={errors.end_km}
+                    />
+                    <TextField
+                        id="fuel_liters"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        label="BBM (liter, opsional)"
+                        value={data.fuel_liters}
+                        onChange={(e) => setData('fuel_liters', e.target.value)}
+                        error={errors.fuel_liters}
+                    />
+                    <TextField
+                        id="fuel_cost"
+                        type="number"
+                        min={0}
+                        label="Biaya BBM (Rp, opsional)"
+                        value={data.fuel_cost}
+                        onChange={(e) => setData('fuel_cost', e.target.value)}
+                        error={errors.fuel_cost}
                     />
                 </div>
                 <Button type="submit" disabled={processing}>
@@ -168,6 +187,15 @@ export default function BookingShow({ booking, actions }: { booking: Booking; ac
                         {booking.start_km !== null && booking.end_km !== null && (
                             <Detail label="Jarak Tempuh">
                                 {booking.end_km - booking.start_km} km ({booking.start_km} → {booking.end_km})
+                            </Detail>
+                        )}
+                        {booking.fuel_logs && booking.fuel_logs.length > 0 && (
+                            <Detail label="BBM">
+                                {booking.fuel_logs.map((log) => (
+                                    <span key={log.id} className="block">
+                                        {formatNumber(log.liters)} liter{log.cost !== null && ` · ${formatCurrency(log.cost)}`}
+                                    </span>
+                                ))}
                             </Detail>
                         )}
                     </dl>

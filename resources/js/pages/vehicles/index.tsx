@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { ownershipLabels, vehicleStatusLabels, vehicleTypeLabels } from '@/lib/labels';
 import { type BreadcrumbItem, type Paginated, type Vehicle } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Kendaraan', href: '/vehicles' }];
 const cell = 'px-4 py-3';
@@ -49,7 +49,11 @@ export default function VehicleIndex({ vehicles }: { vehicles: Paginated<Vehicle
                         <tbody>
                             {vehicles.data.map((vehicle) => (
                                 <tr key={vehicle.id} className="border-t">
-                                    <td className={`${cell} font-medium whitespace-nowrap`}>{vehicle.plate_number}</td>
+                                    <td className={`${cell} font-medium whitespace-nowrap`}>
+                                        <Link href={route('vehicles.show', vehicle.id)} className="underline underline-offset-4">
+                                            {vehicle.plate_number}
+                                        </Link>
+                                    </td>
                                     <td className={cell}>{[vehicle.brand, vehicle.model].filter(Boolean).join(' ')}</td>
                                     <td className={cell}>{vehicleTypeLabels[vehicle.type]}</td>
                                     <td className={cell}>
@@ -66,6 +70,11 @@ export default function VehicleIndex({ vehicles }: { vehicles: Paginated<Vehicle
                                     </td>
                                     <td className={cell}>
                                         <div className="flex justify-end gap-2">
+                                            <Button variant="outline" size="icon" asChild>
+                                                <Link href={route('vehicles.show', vehicle.id)} aria-label="Detail">
+                                                    <Eye />
+                                                </Link>
+                                            </Button>
                                             <Button variant="outline" size="icon" asChild>
                                                 <Link href={route('vehicles.edit', vehicle.id)}>
                                                     <Pencil />

@@ -114,4 +114,29 @@ export interface Booking {
     origin_location?: { id: number; name: string } | null;
     admin?: { id: number; name: string };
     approvals?: BookingApproval[];
+    fuel_logs?: FuelLog[];
+}
+
+export interface FuelLog {
+    id: number;
+    vehicle_id: number;
+    booking_id: number | null;
+    filled_at: string;
+    liters: number;
+    cost: number | null;
+    odometer: number | null;
+    note: string | null;
+    booking?: { id: number; code: string } | null;
+}
+
+export interface VehicleService {
+    id: number;
+    vehicle_id: number;
+    scheduled_at: string;
+    description: string;
+    status: 'scheduled' | 'done';
+    completed_at: string | null;
+    cost: number | null;
+    odometer: number | null;
+    vehicle?: { id: number; plate_number: string; brand: string | null; model: string | null };
 }

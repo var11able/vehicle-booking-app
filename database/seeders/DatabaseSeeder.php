@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             MasterDataSeeder::class,
             UserSeeder::class,
             BookingSeeder::class,
+            FleetSeeder::class,
         ]);
     }
 }

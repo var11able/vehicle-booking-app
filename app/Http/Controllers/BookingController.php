@@ -68,6 +68,7 @@ class BookingController extends Controller
             'originLocation:id,name',
             'admin:id,name',
             'approvals.approver:id,name,position',
+            'fuelLogs:id,booking_id,liters,cost',
         ]);
 
         $user = $request->user();
@@ -99,6 +100,8 @@ class BookingController extends Controller
             $request->user(),
             (int) $request->validated('start_km'),
             (int) $request->validated('end_km'),
+            $request->filled('fuel_liters') ? (float) $request->validated('fuel_liters') : null,
+            $request->filled('fuel_cost') ? (float) $request->validated('fuel_cost') : null,
         );
 
         return back()->with('success', "Pemesanan {$booking->code} ditandai selesai.");

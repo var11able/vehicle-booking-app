@@ -60,4 +60,9 @@ class Booking extends Model
     {
         return $this->hasMany(BookingApproval::class)->orderBy('level');
     }
+
+    public function fuelLogs(): HasMany
+    {
+        return $this->hasMany(FuelLog::class);
+    }
 }

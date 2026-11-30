@@ -41,6 +41,16 @@ class Vehicle extends Model
         return $this->hasMany(Booking::class);
     }
 
+    public function fuelLogs(): HasMany
+    {
+        return $this->hasMany(FuelLog::class);
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(VehicleService::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

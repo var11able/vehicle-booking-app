@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\BookingActionException;
 use App\Models\Booking;
+use App\Models\FuelLog;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -79,9 +80,9 @@ class BookingService
         });
     }
 
-    public function complete(Booking $booking, User $admin, int $startKm, int $endKm): Booking
+    public function complete(Booking $booking, User $admin, int $startKm, int $endKm, ?float $fuelLiters = null, ?float $fuelCost = null): Booking
     {
-        return DB::transaction(function () use ($booking, $admin, $startKm, $endKm) {
+        return DB::transaction(function () use ($booking, $admin, $startKm, $endKm, $fuelLiters, $fuelCost) {
             $booking = Booking::lockForUpdate()->findOrFail($booking->id);
 
             if ($booking->status !== 'approved') {
@@ -94,6 +95,18 @@ class BookingService
                 'end_km' => $endKm,
             ]);
 
+            if ($fuelLiters) {
+                FuelLog::create([
+                    'vehicle_id' => $booking->vehicle_id,
+                    'booking_id' => $booking->id,
+                    'filled_at' => $booking->end_at->isFuture() ? now()->toDateString() : $booking->end_at->toDateString(),
+                    'liters' => $fuelLiters,
+                    'cost' => $fuelCost,
+                    'odometer' => $endKm,
+                    'note' => "Pemakaian {$booking->code}",
+                ]);
+            }
+
             activity('booking')
                 ->performedOn($booking)
                 ->causedBy($admin)
@@ -103,6 +116,7 @@ class BookingService
                     'start_km' => $startKm,
                     'end_km' => $endKm,
                     'distance_km' => $endKm - $startKm,
+                    'fuel_liters' => $fuelLiters,
                 ])
                 ->log('Pemesanan selesai');
 
