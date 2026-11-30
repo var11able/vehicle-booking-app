@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\BookingActionException;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,5 +24,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(fn (BookingActionException $e) => back()->with('error', $e->getMessage()));
     })->create();

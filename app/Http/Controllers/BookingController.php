@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CompleteBookingRequest;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
 use App\Models\Driver;
@@ -57,18 +58,49 @@ class BookingController extends Controller
             ->with('success', "Pemesanan {$booking->code} berhasil dibuat dan menunggu persetujuan.");
     }
 
-    public function show(Booking $booking): Response
+    public function show(Request $request, Booking $booking): Response
     {
         Gate::authorize('view', $booking);
 
-        return Inertia::render('bookings/show', [
-            'booking' => $booking->load([
-                'vehicle.rentalCompany:id,name',
-                'driver:id,name,phone',
-                'originLocation:id,name',
-                'admin:id,name',
-                'approvals.approver:id,name,position',
-            ]),
+        $booking->load([
+            'vehicle.rentalCompany:id,name',
+            'driver:id,name,phone',
+            'originLocation:id,name',
+            'admin:id,name',
+            'approvals.approver:id,name,position',
         ]);
+
+        $user = $request->user();
+        $myApproval = $user->isApprover() && $booking->status === 'pending'
+            ? $booking->approvals->first(fn ($a) => $a->status === 'pending' && (int) $a->approver_id === (int) $user->id)
+            : null;
+
+        return Inertia::render('bookings/show', [
+            'booking' => $booking,
+            'actions' => [
+                'approvalId' => $myApproval?->id,
+                'canCancel' => $user->isAdmin() && $booking->status === 'pending',
+                'canComplete' => $user->isAdmin() && $booking->status === 'approved',
+            ],
+        ]);
+    }
+
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        $booking = $this->bookings->cancel($booking, $request->user());
+
+        return back()->with('success', "Pemesanan {$booking->code} dibatalkan.");
+    }
+
+    public function complete(CompleteBookingRequest $request, Booking $booking): RedirectResponse
+    {
+        $booking = $this->bookings->complete(
+            $booking,
+            $request->user(),
+            (int) $request->validated('start_km'),
+            (int) $request->validated('end_km'),
+        );
+
+        return back()->with('success', "Pemesanan {$booking->code} ditandai selesai.");
     }
 }

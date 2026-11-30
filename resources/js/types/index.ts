@@ -89,6 +89,7 @@ export interface BookingApproval {
     note: string | null;
     acted_at: string | null;
     approver?: { id: number; name: string; position?: string | null };
+    booking?: Booking;
 }
 
 export interface Booking {

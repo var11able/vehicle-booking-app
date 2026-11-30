@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\BookingActionException;
 use App\Models\Booking;
 use App\Models\User;
 use Carbon\Carbon;
@@ -51,6 +52,59 @@ class BookingService
                     'end_at' => $endAt->toDateTimeString(),
                 ])
                 ->log('Pemesanan dibuat');
+
+            return $booking;
+        });
+    }
+
+    public function cancel(Booking $booking, User $admin): Booking
+    {
+        return DB::transaction(function () use ($booking, $admin) {
+            $booking = Booking::lockForUpdate()->findOrFail($booking->id);
+
+            if ($booking->status !== 'pending') {
+                throw new BookingActionException('Hanya pemesanan berstatus Menunggu yang bisa dibatalkan.');
+            }
+
+            $booking->update(['status' => 'cancelled']);
+
+            activity('booking')
+                ->performedOn($booking)
+                ->causedBy($admin)
+                ->event('cancelled')
+                ->withProperties(['code' => $booking->code])
+                ->log('Pemesanan dibatalkan');
+
+            return $booking;
+        });
+    }
+
+    public function complete(Booking $booking, User $admin, int $startKm, int $endKm): Booking
+    {
+        return DB::transaction(function () use ($booking, $admin, $startKm, $endKm) {
+            $booking = Booking::lockForUpdate()->findOrFail($booking->id);
+
+            if ($booking->status !== 'approved') {
+                throw new BookingActionException('Hanya pemesanan yang sudah disetujui yang bisa ditandai selesai.');
+            }
+
+            $booking->update([
+                'status' => 'completed',
+                'start_km' => $startKm,
+                'end_km' => $endKm,
+            ]);
+
+            activity('booking')
+                ->performedOn($booking)
+                ->causedBy($admin)
+                ->event('completed')
+                ->withProperties([
+                    'code' => $booking->code,
+                    'start_km' => $startKm,
+                    'end_km' => $endKm,
+                    'distance_km' => $endKm - $startKm,
+                ])
+                ->log('Pemesanan selesai');
 
             return $booking;
         });
