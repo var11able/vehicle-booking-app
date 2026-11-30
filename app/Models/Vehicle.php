@@ -2,9 +2,39 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Vehicle extends Model
 {
-    //
+    use HasFactory;
+
+    protected $fillable = [
+        'location_id',
+        'rental_company_id',
+        'plate_number',
+        'brand',
+        'model',
+        'type',
+        'ownership',
+        'fuel_type',
+        'status',
+    ];
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+
+    public function rentalCompany(): BelongsTo
+    {
+        return $this->belongsTo(RentalCompany::class);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
 }
