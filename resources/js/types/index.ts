@@ -39,7 +39,7 @@ export interface User {
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;
-    [key: string]: unknown; // This allows for additional properties...
+    [key: string]: unknown;
 }
 
 export interface Option {
@@ -79,4 +79,38 @@ export interface Driver {
     license_number: string | null;
     status: string;
     location?: { id: number; name: string } | null;
+}
+export interface BookingApproval {
+    id: number;
+    booking_id: number;
+    approver_id: number;
+    level: number;
+    status: string;
+    note: string | null;
+    acted_at: string | null;
+    approver?: { id: number; name: string; position?: string | null };
+}
+
+export interface Booking {
+    id: number;
+    code: string;
+    admin_id: number;
+    vehicle_id: number;
+    driver_id: number;
+    origin_location_id: number | null;
+    requester_name: string;
+    requester_department: string | null;
+    purpose: string;
+    destination: string;
+    start_at: string;
+    end_at: string;
+    status: string;
+    start_km: number | null;
+    end_km: number | null;
+    created_at: string;
+    vehicle?: Vehicle;
+    driver?: Driver;
+    origin_location?: { id: number; name: string } | null;
+    admin?: { id: number; name: string };
+    approvals?: BookingApproval[];
 }
