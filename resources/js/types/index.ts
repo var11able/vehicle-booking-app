@@ -30,6 +30,8 @@ export interface SharedData {
 
 export interface User {
     id: number;
+    role: 'admin' | 'approver';
+    position: string | null;
     name: string;
     email: string;
     avatar?: string;
