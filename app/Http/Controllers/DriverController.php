@@ -2,63 +2,68 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\DriverRequest;
+use App\Models\Driver;
+use App\Models\Location;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DriverController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): Response
     {
-        //
+        return Inertia::render('drivers/index', [
+            'drivers' => Driver::with('location:id,name')
+                ->orderBy('name')
+                ->paginate(10),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): Response
     {
-        //
+        return Inertia::render('drivers/form', [
+            'driver' => null,
+            'locations' => $this->locations(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(DriverRequest $request): RedirectResponse
     {
-        //
+        Driver::create($request->validated());
+
+        return to_route('drivers.index')->with('success', 'Driver berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Driver $driver): Response
     {
-        //
+        return Inertia::render('drivers/form', [
+            'driver' => $driver,
+            'locations' => $this->locations(),
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(DriverRequest $request, Driver $driver): RedirectResponse
     {
-        //
+        $driver->update($request->validated());
+
+        return to_route('drivers.index')->with('success', 'Driver berhasil diperbarui.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Driver $driver): RedirectResponse
     {
-        //
+        if ($driver->bookings()->exists()) {
+            return back()->with('error', 'Driver tidak bisa dihapus karena sudah memiliki riwayat pemesanan. Ubah statusnya menjadi Nonaktif.');
+        }
+
+        $driver->delete();
+
+        return back()->with('success', 'Driver berhasil dihapus.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    private function locations()
     {
-        //
+        return Location::orderBy('name')->get()
+            ->map(fn (Location $l) => ['value' => (string) $l->id, 'label' => $l->name]);
     }
 }
